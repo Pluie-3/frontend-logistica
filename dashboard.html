@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogiTrans Express | Panel Operativo</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="sidebar-brand">LogiTrans Express</div>
+            <button class="nav-btn active" data-section="sec-resumen">Resumen General</button>
+            <button class="nav-btn" data-section="sec-conductores">Conductores</button>
+            <button class="nav-btn" data-section="sec-vehiculos">Vehículos</button>
+            <button class="nav-btn" data-section="sec-rutas">Rutas</button>
+            <button class="nav-btn" data-section="sec-viajes">Programación de Viajes</button>
+
+            <div class="sidebar-footer">
+                <div class="user-info" id="userLoggedInfo">Verificando sesión...</div>
+                <button class="btn btn-danger btn-block btn-sm" id="btnLogout">Cerrar Sesión</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div id="globalAlert" class="alert"></div>
+
+            <!-- SECCIÓN 1: RESUMEN GENERAL -->
+            <section id="sec-resumen" class="module-section">
+                <div class="topbar">
+                    <h2>Resumen Operativo</h2>
+                    <button class="btn btn-secondary btn-sm" id="btnRefrescarKPIs">Actualizar Métricas</button>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="kpi-card success">
+                        <span>Conductores Activos</span>
+                        <h3 id="kpiConductores">-</h3>
+                    </div>
+                    <div class="kpi-card accent">
+                        <span>Vehículos Disponibles</span>
+                        <h3 id="kpiVehiculos">-</h3>
+                    </div>
+                    <div class="kpi-card">
+                        <span>Rutas Activas</span>
+                        <h3 id="kpiRutas">-</h3>
+                    </div>
+                    <div class="kpi-card warning">
+                        <span>Viajes en Tránsito / Retrasados</span>
+                        <h3 id="kpiViajes">-</h3>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-bottom: 1rem;">Estado de la Arquitectura Distribuida</h3>
+                    <p style="color: var(--muted); font-size: 0.92rem;">
+                        Conectado mediante token Bearer a los 5 microservicios independientes:
+                        <strong>Auth (8001)</strong>, <strong>Conductores (8002)</strong>,
+                        <strong>Vehículos (8003)</strong>, <strong>Rutas (8004)</strong> y
+                        <strong>Viajes (8005)</strong>.
+                    </p>
+                </div>
+            </section>
+
+            <!-- SECCIÓN 2: CONDUCTORES -->
+            <section id="sec-conductores" class="module-section hidden">
+                <div class="topbar">
+                    <h2>Gestión de Conductores</h2>
+                    <button class="btn btn-primary admin-only" id="btnNuevoConductor">+ Nuevo Conductor</button>
+                </div>
+                <div class="card"><p>Listo para conectar en Pruebita 2.</p></div>
+            </section>
+
+            <!-- SECCIÓN 3: VEHÍCULOS -->
+            <section id="sec-vehiculos" class="module-section hidden">
+                <div class="topbar">
+                    <h2>Gestión de Vehículos</h2>
+                    <button class="btn btn-primary admin-only" id="btnNuevoVehiculo">+ Nuevo Vehículo</button>
+                </div>
+                <div class="card"><p>Listo para conectar en Pruebita 3.</p></div>
+            </section>
+
+            <!-- SECCIÓN 4: RUTAS -->
+            <section id="sec-rutas" class="module-section hidden">
+                <div class="topbar">
+                    <h2>Gestión de Rutas</h2>
+                    <button class="btn btn-primary admin-only" id="btnNuevaRuta">+ Nueva Ruta</button>
+                </div>
+                <div class="card"><p>Listo para conectar en Pruebita 3.</p></div>
+            </section>
+
+            <!-- SECCIÓN 5: VIAJES -->
+            <section id="sec-viajes" class="module-section hidden">
+                <div class="topbar">
+                    <h2>Programación y Seguimiento de Viajes</h2>
+                    <button class="btn btn-primary" id="btnNuevoViaje">+ Programar Viaje</button>
+                </div>
+                <div class="card"><p>Listo para conectar en Pruebita 4.</p></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Reutilizable Variante A2 -->
+    <div id="appModal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="modalTitle">Título</h3>
+                <button type="button" class="modal-close" id="btnCloseModal">&times;</button>
+            </div>
+            <div id="modalAlert" class="alert"></div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        function abrirModal(titulo, htmlContenido) {
+            document.getElementById('modalTitle').textContent = titulo;
+            const alertBox = document.getElementById('modalAlert');
+            alertBox.className = 'alert';
+            alertBox.textContent = '';
+            document.getElementById('modalBody').innerHTML = htmlContenido;
+            document.getElementById('appModal').classList.remove('hidden');
+        }
+
+        function cerrarModal() {
+            document.getElementById('appModal').classList.add('hidden');
+            document.getElementById('modalBody').innerHTML = '';
+        }
+
+        function mostrarAlertaModal(mensaje, tipo = 'error') {
+            const alertBox = document.getElementById('modalAlert');
+            alertBox.className = `alert alert-${tipo}`;
+            alertBox.textContent = mensaje;
+        }
+
+        function mostrarAlertaGlobal(mensaje, tipo = 'success') {
+            const alertBox = document.getElementById('globalAlert');
+            alertBox.className = `alert alert-${tipo}`;
+            alertBox.textContent = mensaje;
+            setTimeout(() => { alertBox.className = 'alert'; }, 4000);
+        }
+
+        async function cargarKPIs() {
+            try {
+                const [resCond, resVeh, resRut, resViaj] = await Promise.all([
+                    ApiClient.request(`${API_CONFIG.CONDUCTORES}/conductores?estado=activo`),
+                    ApiClient.request(`${API_CONFIG.VEHICULOS}/vehiculos?estado=disponible`),
+                    ApiClient.request(`${API_CONFIG.RUTAS}/rutas?estado=activa`),
+                    ApiClient.request(`${API_CONFIG.VIAJES}/viajes`)
+                ]);
+
+                document.getElementById('kpiConductores').textContent = resCond.data.length;
+                document.getElementById('kpiVehiculos').textContent = resVeh.data.length;
+                document.getElementById('kpiRutas').textContent = resRut.data.length;
+
+                const activos = resViaj.data.filter(v => ['en_transito', 'retrasado'].includes(v.estado));
+                document.getElementById('kpiViajes').textContent = activos.length;
+            } catch (error) {
+                mostrarAlertaGlobal('Error al consultar métricas: ' + error.message, 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const usuario = await validarSesion();
+            if (!usuario) return;
+
+            document.getElementById('userLoggedInfo').innerHTML =
+                `<strong>${usuario.nombre}</strong><br><span class="role-pill">${usuario.rol}</span>`;
+
+            // Ocultar botones exclusivos de administrador si el rol es logistica
+            if (!ApiClient.isAdmin()) {
+                document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden'));
+            }
+
+            document.getElementById('btnLogout').addEventListener('click', cerrarSesion);
+            document.getElementById('btnCloseModal').addEventListener('click', cerrarModal);
+            document.getElementById('btnRefrescarKPIs').addEventListener('click', cargarKPIs);
+            document.getElementById('appModal').addEventListener('click', (e) => {
+                if (e.target.id === 'appModal') cerrarModal();
+            });
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.module-section').forEach(s => s.classList.add('hidden'));
+                    btn.classList.add('active');
+                    document.getElementById(btn.dataset.section).classList.remove('hidden');
+                });
+            });
+
+            await cargarKPIs();
+        });
+    </script>
+</body>
+</html>
