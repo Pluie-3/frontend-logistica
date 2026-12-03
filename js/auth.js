@@ -1,23 +1,55 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const loginForm = document.getElementById('loginForm');
-    const loginAlert = document.getElementById('loginAlert');
-
-    if (loginForm && ApiClient.getToken()) {
-        window.location.href = 'dashboard.html';
-        return;
+const AuthModule = (() => {
+    function getSessionUser() {
+        const raw = localStorage.getItem('logitrans_usuario');
+        return raw ? JSON.parse(raw) : null;
     }
 
-    if (loginForm) {
-        loginForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            loginAlert.className = 'alert';
-            loginAlert.textContent = '';
+    function requireAuth() {
+        const user = getSessionUser();
+        if (!user) {
+            window.location.href = 'index.html';
+            return null;
+        }
+        return user;
+    }
 
+    function applyRoleVisibility() {
+        const user = getSessionUser();
+        const esAdmin = user && (user.rol === 'administrador' || user.rol === 'admin');
+        document.querySelectorAll('.admin-only').forEach(el => {
+            el.style.display = esAdmin ? '' : 'none';
+        });
+    }
+
+    async function logout() {
+        try {
+            await ApiClient.request(`${API_CONFIG.AUTH}/logout`, { method: 'POST' });
+        } catch (e) {
+            // Limpieza local aunque falle la petición
+        } finally {
+            ApiClient.clearSession();
+            window.location.href = 'index.html';
+        }
+    }
+
+    function initLogin() {
+        const form = document.getElementById('loginForm');
+        if (!form) return;
+
+        // Si ya tiene sesión activa, redirige directo al panel
+        if (getSessionUser()) {
+            window.location.href = 'dashboard.html';
+            return;
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertBox = document.getElementById('loginAlert');
+            const btn = document.getElementById('btnLogin');
             const usuario = document.getElementById('usuario').value.trim();
             const contrasena = document.getElementById('contrasena').value.trim();
-            const btn = document.getElementById('btnLogin');
-            btn.disabled = true;
-            btn.textContent = 'Validando...';
+
+            if (btn) btn.disabled = true;
 
             try {
                 const res = await ApiClient.request(`${API_CONFIG.AUTH}/login`, {
@@ -25,49 +57,21 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify({ usuario, contrasena })
                 });
 
-                localStorage.setItem('logitrans_token', res.token);
                 localStorage.setItem('logitrans_usuario', JSON.stringify(res.usuario));
+                localStorage.setItem('logitrans_token', res.token);
                 window.location.href = 'dashboard.html';
             } catch (error) {
-                loginAlert.className = 'alert alert-error';
-                loginAlert.textContent = error.message;
+                if (alertBox) {
+                    alertBox.className = 'alert alert-error';
+                    alertBox.textContent = error.message;
+                }
             } finally {
-                btn.disabled = false;
-                btn.textContent = 'Ingresar al Sistema';
+                if (btn) btn.disabled = false;
             }
         });
     }
-});
 
-async function validarSesion() {
-    if (!ApiClient.getToken()) {
-        window.location.href = 'index.html';
-        return null;
-    }
+    document.addEventListener('DOMContentLoaded', initLogin);
 
-    try {
-        const res = await ApiClient.request(`${API_CONFIG.AUTH}/validar`, { method: 'GET' });
-        if (!res.valid) {
-            ApiClient.clearSession();
-            window.location.href = 'index.html';
-            return null;
-        }
-        localStorage.setItem('logitrans_usuario', JSON.stringify(res.usuario));
-        return res.usuario;
-    } catch {
-        ApiClient.clearSession();
-        window.location.href = 'index.html';
-        return null;
-    }
-}
-
-async function cerrarSesion() {
-    try {
-        await ApiClient.request(`${API_CONFIG.AUTH}/logout`, { method: 'POST' });
-    } catch (_) {
-        // Ignorar si el servidor no responde al cerrar
-    } finally {
-        ApiClient.clearSession();
-        window.location.href = 'index.html';
-    }
-}
+    return { getSessionUser, requireAuth, applyRoleVisibility, logout, initLogin };
+})();
