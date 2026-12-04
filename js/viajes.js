@@ -47,7 +47,7 @@ const ViajesModule = (() => {
         return {
             conductor: cond ? `${cond.nombres} ${cond.apellidos}` : `Conductor #${v.conductor_id}`,
             vehiculo: veh ? `${veh.placa} (${veh.marca})` : `Vehículo #${v.vehiculo_id}`,
-            ruta: rut ? `${rut.origen} → ${rut.destino}` : `Ruta #${v.ruta_id}`
+            ruta: rut ? `${rut.ciudad_origen} → ${rut.ciudad_destino}` : `Ruta #${v.ruta_id}`
         };
     }
 
@@ -82,7 +82,7 @@ const ViajesModule = (() => {
             const [resCond, resVeh, resRut] = await Promise.all([
                 ApiClient.request(`${API_CONFIG.CONDUCTORES}/conductores?estado=activo`),
                 ApiClient.request(`${API_CONFIG.VEHICULOS}/vehiculos?estado=disponible`),
-                ApiClient.request(`${API_CONFIG.RUTAS}/rutas?estado=activa`)
+                ApiClient.request(`${API_CONFIG.RUTAS}/rutas`)
             ]);
 
             const conductores = resCond.data || [];
@@ -116,10 +116,10 @@ const ViajesModule = (() => {
                             </select>
                         </div>
                         <div class="form-group span-2">
-                            <label>Ruta Activa *</label>
+                            <label>Ruta *</label>
                             <select id="viajeRuta" required>
                                 <option value="">Seleccione ruta...</option>
-                                ${rutas.map(r => `<option value="${r.id}">${r.nombre} (${r.origen} → ${r.destino})</option>`).join('')}
+                                ${rutas.map(r => `<option value="${r.id}">${r.ciudad_origen} → ${r.ciudad_destino} (${r.distancia} km)</option>`).join('')}
                             </select>
                         </div>
                         <div class="form-group">

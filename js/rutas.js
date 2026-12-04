@@ -7,25 +7,21 @@ const RutasModule = (() => {
         tbody.innerHTML = '<tr><td colspan="7">Cargando rutas...</td></tr>';
 
         try {
-            const params = new URLSearchParams();
-            if (filtros.estado) params.append('estado', filtros.estado);
-            const queryString = params.toString() ? `?${params.toString()}` : '';
-
-            const res = await ApiClient.request(`${API_CONFIG.RUTAS}/rutas${queryString}`);
+            const res = await ApiClient.request(`${API_CONFIG.RUTAS}/rutas`);
             listaRutas = res.data || [];
 
             let filtradas = listaRutas;
             if (filtros.busqueda) {
                 const term = filtros.busqueda.toLowerCase();
                 filtradas = filtradas.filter(r =>
-                    (r.nombre || '').toLowerCase().includes(term) ||
-                    (r.origen || '').toLowerCase().includes(term) ||
-                    (r.destino || '').toLowerCase().includes(term)
+                    (r.ciudad_origen || '').toLowerCase().includes(term) ||
+                    (r.ciudad_destino || '').toLowerCase().includes(term) ||
+                    (r.observaciones || '').toLowerCase().includes(term)
                 );
             }
             renderTabla(filtradas);
         } catch (error) {
-            tbody.innerHTML = `<tr><td colspan="7" style="color:var(--danger);">${error.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="text-danger">${error.message}</td></tr>`;
         }
     }
 
@@ -34,29 +30,24 @@ const RutasModule = (() => {
         const esAdmin = ApiClient.isAdmin();
 
         if (!registros.length) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No se encontraron rutas.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No se encontraron rutas.</td></tr>';
             return;
         }
 
         tbody.innerHTML = registros.map(r => {
-            const esActiva = r.estado === 'activa';
-            const nuevoEstado = esActiva ? 'inactiva' : 'activa';
             const botonesAdmin = esAdmin ? `
                 <button class="btn btn-info btn-sm" onclick="RutasModule.abrirFormulario(${r.id})">Editar</button>
-                <button class="btn ${esActiva ? 'btn-warning' : 'btn-primary'} btn-sm"
-                        onclick="RutasModule.cambiarEstado(${r.id}, '${nuevoEstado}')">
-                    ${esActiva ? 'Inactivar' : 'Activar'}
-                </button>
-            ` : '<span style="color:var(--muted);font-size:0.82rem;">Solo lectura</span>';
+                <button class="btn btn-danger btn-sm" onclick="RutasModule.eliminar(${r.id})">Eliminar</button>
+            ` : '<span class="text-muted">Solo lectura</span>';
 
             return `
                 <tr>
                     <td>${r.id}</td>
-                    <td><strong>${r.nombre}</strong></td>
-                    <td>${r.origen}</td>
-                    <td>${r.destino}</td>
-                    <td>${r.distancia_km} km / ${r.tiempo_estimado_horas || r.duracion_estimada_horas || '-'} h</td>
-                    <td><span class="badge ${esActiva ? 'badge-success' : 'badge-danger'}">${r.estado}</span></td>
+                    <td><strong>${r.ciudad_origen} → ${r.ciudad_destino}</strong></td>
+                    <td>${r.ciudad_origen}</td>
+                    <td>${r.ciudad_destino}</td>
+                    <td>${r.distancia} km / ${r.tiempo_estimado || '-'}</td>
+                    <td><span class="badge badge-success">activa</span></td>
                     <td class="actions-cell">${botonesAdmin}</td>
                 </tr>
             `;
@@ -68,32 +59,25 @@ const RutasModule = (() => {
         const html = `
             <form id="formRuta">
                 <div class="form-grid">
-                    <div class="form-group" style="grid-column: span 2;">
-                        <label>Nombre de la Ruta *</label>
-                        <input type="text" id="rutaNombre" value="${r ? r.nombre : ''}" placeholder="Ej. Corredor Central Bogotá - Medellín" required>
-                    </div>
                     <div class="form-group">
                         <label>Ciudad Origen *</label>
-                        <input type="text" id="rutaOrigen" value="${r ? r.origen : ''}" required>
+                        <input type="text" id="rutaOrigen" value="${r ? r.ciudad_origen : ''}" required>
                     </div>
                     <div class="form-group">
                         <label>Ciudad Destino *</label>
-                        <input type="text" id="rutaDestino" value="${r ? r.destino : ''}" required>
+                        <input type="text" id="rutaDestino" value="${r ? r.ciudad_destino : ''}" required>
                     </div>
                     <div class="form-group">
                         <label>Distancia (km) *</label>
-                        <input type="number" step="0.1" id="rutaDistancia" value="${r ? r.distancia_km : ''}" required>
+                        <input type="number" step="0.1" id="rutaDistancia" value="${r ? r.distancia : ''}" required>
                     </div>
                     <div class="form-group">
-                        <label>Tiempo Estimado (horas) *</label>
-                        <input type="number" step="0.5" id="rutaTiempo" value="${r ? (r.tiempo_estimado_horas || r.duracion_estimada_horas || '') : ''}" required>
+                        <label>Tiempo Estimado *</label>
+                        <input type="text" id="rutaTiempo" value="${r ? (r.tiempo_estimado || '') : ''}" placeholder="Ej. 6 horas" required>
                     </div>
-                    <div class="form-group">
-                        <label>Estado</label>
-                        <select id="rutaEstado">
-                            <option value="activa" ${!r || r.estado === 'activa' ? 'selected' : ''}>Activa</option>
-                            <option value="inactiva" ${r && r.estado === 'inactiva' ? 'selected' : ''}>Inactiva</option>
-                        </select>
+                    <div class="form-group span-2">
+                        <label>Observaciones</label>
+                        <input type="text" id="rutaObs" value="${r ? (r.observaciones || '') : ''}" placeholder="Ej. Corredor principal nacional">
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -111,12 +95,11 @@ const RutasModule = (() => {
             btn.disabled = true;
 
             const payload = {
-                nombre: document.getElementById('rutaNombre').value.trim(),
-                origen: document.getElementById('rutaOrigen').value.trim(),
-                destino: document.getElementById('rutaDestino').value.trim(),
-                distancia_km: parseFloat(document.getElementById('rutaDistancia').value),
-                tiempo_estimado_horas: parseFloat(document.getElementById('rutaTiempo').value),
-                estado: document.getElementById('rutaEstado').value
+                ciudad_origen: document.getElementById('rutaOrigen').value.trim(),
+                ciudad_destino: document.getElementById('rutaDestino').value.trim(),
+                distancia: parseFloat(document.getElementById('rutaDistancia').value),
+                tiempo_estimado: document.getElementById('rutaTiempo').value.trim(),
+                observaciones: document.getElementById('rutaObs').value.trim()
             };
 
             try {
@@ -136,14 +119,11 @@ const RutasModule = (() => {
         });
     }
 
-    async function cambiarEstado(id, nuevoEstado) {
-        if (!confirm(`¿Cambiar estado de la ruta #${id} a "${nuevoEstado}"?`)) return;
+    async function eliminar(id) {
+        if (!confirm(`¿Eliminar la ruta #${id}?`)) return;
         try {
-            await ApiClient.request(`${API_CONFIG.RUTAS}/rutas/${id}/estado`, {
-                method: 'PATCH',
-                body: JSON.stringify({ estado: nuevoEstado })
-            });
-            mostrarAlertaGlobal(`Ruta actualizada a ${nuevoEstado}.`);
+            await ApiClient.request(`${API_CONFIG.RUTAS}/rutas/${id}`, { method: 'DELETE' });
+            mostrarAlertaGlobal('Ruta eliminada.');
             await aplicarFiltros();
             if (typeof cargarKPIs === 'function') await cargarKPIs();
         } catch (error) {
@@ -153,15 +133,13 @@ const RutasModule = (() => {
 
     function aplicarFiltros() {
         const busqueda = document.getElementById('filtroRutaBusqueda')?.value.trim() || '';
-        const estado = document.getElementById('filtroRutaEstado')?.value || '';
-        return cargar({ busqueda, estado });
+        return cargar({ busqueda });
     }
 
     function init() {
         document.getElementById('btnNuevaRuta')?.addEventListener('click', () => abrirFormulario());
         document.getElementById('filtroRutaBusqueda')?.addEventListener('input', aplicarFiltros);
-        document.getElementById('filtroRutaEstado')?.addEventListener('change', aplicarFiltros);
     }
 
-    return { init, cargar, abrirFormulario, cambiarEstado, getLista: () => listaRutas };
+    return { init, cargar, abrirFormulario, eliminar, getLista: () => listaRutas };
 })();
