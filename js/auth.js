@@ -17,7 +17,7 @@ const AuthModule = (() => {
         const user = getSessionUser();
         const esAdmin = user && (user.rol === 'administrador' || user.rol === 'admin');
         document.querySelectorAll('.admin-only').forEach(el => {
-            el.style.display = esAdmin ? '' : 'none';
+            el.classList.toggle('hidden', !esAdmin);
         });
     }
 
