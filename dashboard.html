@@ -30,39 +30,48 @@
         <main class="main-content">
             <div id="globalAlert" class="alert"></div>
 
-            <!-- SECCIÓN 1: RESUMEN GENERAL -->
+         <!-- SECCIÓN 1: RESUMEN GENERAL -->
             <section id="sec-resumen" class="module-section">
                 <div class="topbar">
-                    <h2>Panel de Control Logístico</h2>
+                    <h2>Dashboard</h2>
                     <span id="badgeRol" class="badge badge-info">ROL</span>
                 </div>
 
-                <div class="kpi-grid">
-                    <div class="kpi-card">
-                        <h3>Conductores Activos</h3>
-                        <div class="kpi-value" id="kpiConductores">-</div>
-                    </div>
-                    <div class="kpi-card">
-                        <h3>Vehículos Disponibles</h3>
-                        <div class="kpi-value" id="kpiVehiculos">-</div>
-                    </div>
-                    <div class="kpi-card">
-                        <h3>Rutas Activas</h3>
-                        <div class="kpi-value" id="kpiRutas">-</div>
-                    </div>
-                    <div class="kpi-card">
-                        <h3>Viajes en Curso / Prog.</h3>
-                        <div class="kpi-value" id="kpiViajes">-</div>
+                <div class="welcome-banner">
+                    <div>
+                        <h3 id="welcomeTitle">¡Hola, Administrador!</h3>
+                        <p>¿Qué operación logística vamos a gestionar hoy?</p>
+                        <div class="welcome-pills">
+                            <span class="mini-pill">ms-auth :8001</span>
+                            <span class="mini-pill">ms-conductores :8002</span>
+                            <span class="mini-pill">ms-vehiculos :8003</span>
+                            <span class="mini-pill">ms-rutas :8004</span>
+                            <span class="mini-pill">ms-viajes :8005</span>
+                        </div>
                     </div>
                 </div>
 
-                <div class="card">
-                    <h3>Estado de los Microservicios</h3>
-                    <p style="color: var(--muted); font-size: 0.92rem; margin-top: 8px;">
-                        Conectado a <strong>ms-auth (8001)</strong>, <strong>ms-conductores (8002)</strong>,
-                        <strong>ms-vehiculos (8003)</strong>, <strong>ms-rutas (8004)</strong> y
-                        <strong>ms-viajes (8005)</strong>.
-                    </p>
+                <div class="kpi-grid">
+                    <div class="kpi-card kpi-coral">
+                        <div class="kpi-icon">CD</div>
+                        <h3>Conductores Activos</h3>
+                        <div class="kpi-value" id="kpiConductores">-</div>
+                    </div>
+                    <div class="kpi-card kpi-blue">
+                        <div class="kpi-icon">VH</div>
+                        <h3>Vehículos Disponibles</h3>
+                        <div class="kpi-value" id="kpiVehiculos">-</div>
+                    </div>
+                    <div class="kpi-card kpi-yellow">
+                        <div class="kpi-icon">RT</div>
+                        <h3>Rutas Activas</h3>
+                        <div class="kpi-value" id="kpiRutas">-</div>
+                    </div>
+                    <div class="kpi-card kpi-green">
+                        <div class="kpi-icon">VJ</div>
+                        <h3>Viajes en Curso / Prog.</h3>
+                        <div class="kpi-value" id="kpiViajes">-</div>
+                    </div>
                 </div>
             </section>
 
@@ -273,6 +282,7 @@
             if (!user) return;
 
             document.getElementById('sidebarUserInfo').textContent = `${user.nombre} (${user.rol})`;
+            document.getElementById('welcomeTitle').textContent = `¡Hola, ${user.nombre}!`;
             document.getElementById('badgeRol').textContent = user.rol.toUpperCase();
             AuthModule.applyRoleVisibility();
 
