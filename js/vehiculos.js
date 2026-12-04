@@ -45,6 +45,8 @@ const VehiculosModule = (() => {
         }
 
         tbody.innerHTML = registros.map(v => {
+            const tipo = v.tipo_vehiculo || v.tipo || '-';
+            const capacidad = v.capacidad_carga ?? v.capacidad_kg;
             const botonesAdmin = esAdmin ? `
                 <button class="btn btn-info btn-sm" onclick="VehiculosModule.abrirFormulario(${v.id})">Editar</button>
                 <select class="btn btn-secondary btn-sm" style="padding:4px 6px;" onchange="VehiculosModule.cambiarEstado(${v.id}, this.value)">
@@ -59,9 +61,9 @@ const VehiculosModule = (() => {
                 <tr>
                     <td>${v.id}</td>
                     <td><strong>${v.placa}</strong></td>
-                    <td>${v.marca} ${v.modelo} (${v.anio || ''})</td>
-                    <td>${v.tipo || '-'}</td>
-                    <td>${v.capacidad_kg ? v.capacidad_kg + ' kg' : '-'}</td>
+                    <td>${v.marca} ${v.modelo}${v.anio ? ` (${v.anio})` : ''}</td>
+                    <td>${tipo}</td>
+                    <td>${capacidad ? `${capacidad} kg` : '-'}</td>
                     <td><span class="badge ${badgeEstado(v.estado)}">${v.estado}</span></td>
                     <td class="actions-cell">${botonesAdmin}</td>
                 </tr>
@@ -71,6 +73,9 @@ const VehiculosModule = (() => {
 
     function abrirFormulario(id = null) {
         const v = id ? listaVehiculos.find(item => item.id === id) : null;
+        const tipoActual = v ? (v.tipo_vehiculo || v.tipo) : '';
+        const capActual = v ? (v.capacidad_carga ?? v.capacidad_kg ?? '') : '';
+
         const html = `
             <form id="formVehiculo">
                 <div class="form-grid">
@@ -94,13 +99,13 @@ const VehiculosModule = (() => {
                         <label>Tipo de Vehículo *</label>
                         <select id="vehTipo" required>
                             ${['Camión', 'Tractomula', 'Furgón', 'Camioneta'].map(t =>
-                                `<option value="${t}" ${v && v.tipo === t ? 'selected' : ''}>${t}</option>`
+                                `<option value="${t}" ${tipoActual === t ? 'selected' : ''}>${t}</option>`
                             ).join('')}
                         </select>
                     </div>
                     <div class="form-group">
                         <label>Capacidad (kg) *</label>
-                        <input type="number" id="vehCapacidad" value="${v ? (v.capacidad_kg || '') : ''}" min="100" required>
+                        <input type="number" id="vehCapacidad" value="${capActual}" min="100" required>
                     </div>
                     <div class="form-group">
                         <label>Vencimiento SOAT *</label>
@@ -138,8 +143,8 @@ const VehiculosModule = (() => {
                 marca: document.getElementById('vehMarca').value.trim(),
                 modelo: document.getElementById('vehModelo').value.trim(),
                 anio: parseInt(document.getElementById('vehAnio').value, 10),
-                tipo: document.getElementById('vehTipo').value,
-                capacidad_kg: parseFloat(document.getElementById('vehCapacidad').value),
+                tipo_vehiculo: document.getElementById('vehTipo').value,
+                capacidad_carga: parseFloat(document.getElementById('vehCapacidad').value),
                 fecha_vencimiento_soat: document.getElementById('vehSoat').value,
                 fecha_vencimiento_tecnomecanica: document.getElementById('vehTecno').value,
                 estado: document.getElementById('vehEstado').value
