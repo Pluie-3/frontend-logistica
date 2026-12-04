@@ -38,7 +38,7 @@ const cargarKPIs = async () => {
         document.getElementById('kpiRutas').textContent = (resRut.data || []).length;
 
         const viajesActivos = (resViaj.data || []).filter(v =>
-            v.estado === 'programado' || v.estado === 'en_curso'
+            v.estado === 'programado' || v.estado === 'en_transito' || v.estado === 'retrasado'
         );
         document.getElementById('kpiViajes').textContent = viajesActivos.length;
     } catch (e) {

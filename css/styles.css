@@ -217,3 +217,15 @@ tr:hover td { background: #f8fafd; }
     .sidebar { width: 100%; }
     .form-grid { grid-template-columns: 1fr; }
 }
+.span-2 { grid-column: span 2; }
+.text-muted { color: var(--muted); font-size: 0.84rem; }
+.text-danger { color: var(--pastel-coral-txt); }
+.text-center { text-align: center; }
+.seg-box-wrapper { margin-bottom: 1rem; }
+.seg-box-wrapper h4 { margin-bottom: 0.5rem; font-size: 0.95rem; }
+.seg-history-box {
+    max-height: 180px; overflow-y: auto; border: 1px solid var(--border);
+    border-radius: 12px; padding: 0.75rem; background: var(--canvas-bg);
+}
+.seg-item { padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+.seg-item:last-child { border-bottom: none; }

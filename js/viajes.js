@@ -19,20 +19,19 @@ const ViajesModule = (() => {
                 const term = filtros.busqueda.toLowerCase();
                 filtrados = filtrados.filter(v =>
                     String(v.id).includes(term) ||
-                    (v.descripcion_carga || '').toLowerCase().includes(term) ||
-                    String(v.conductor_id).includes(term) ||
-                    String(v.vehiculo_id).includes(term)
+                    (v.codigo || '').toLowerCase().includes(term) ||
+                    (v.carga_descripcion || '').toLowerCase().includes(term)
                 );
             }
             renderTabla(filtrados);
         } catch (error) {
-            tbody.innerHTML = `<tr><td colspan="7" style="color:var(--danger);">${error.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="text-danger">${error.message}</td></tr>`;
         }
     }
 
     function badgeEstado(estado) {
         if (estado === 'finalizado') return 'badge-success';
-        if (estado === 'en_curso' || estado === 'programado') return 'badge-warning';
+        if (estado === 'en_transito' || estado === 'programado' || estado === 'retrasado') return 'badge-warning';
         return 'badge-danger';
     }
 
@@ -56,7 +55,7 @@ const ViajesModule = (() => {
         const tbody = document.getElementById('tablaViajesBody');
 
         if (!registros.length) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No hay viajes registrados.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No hay viajes registrados.</td></tr>';
             return;
         }
 
@@ -64,8 +63,8 @@ const ViajesModule = (() => {
             const info = resolverNombres(v);
             return `
                 <tr>
-                    <td>#${v.id}</td>
-                    <td><strong>${info.ruta}</strong><br><small style="color:var(--muted);">${v.descripcion_carga || ''}</small></td>
+                    <td><strong>${v.codigo || '#' + v.id}</strong></td>
+                    <td><strong>${info.ruta}</strong><br><small class="text-muted">${v.carga_descripcion || ''} (${v.peso_carga_kg || 0} kg)</small></td>
                     <td>${info.conductor}</td>
                     <td>${info.vehiculo}</td>
                     <td>${v.fecha_salida || '-'}</td>
@@ -89,12 +88,21 @@ const ViajesModule = (() => {
             const conductores = resCond.data || [];
             const vehiculos = resVeh.data || [];
             const rutas = resRut.data || [];
+            const codigoSugerido = `VJ-${Date.now().toString().slice(-5)}`;
 
             const html = `
                 <form id="formViaje">
                     <div class="form-grid">
                         <div class="form-group">
-                            <label>Conductor Disponible *</label>
+                            <label>Código del Viaje *</label>
+                            <input type="text" id="viajeCodigo" value="${codigoSugerido}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Peso de la Carga (kg) *</label>
+                            <input type="number" step="0.1" min="1" id="viajePeso" placeholder="Ej. 2500" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Conductor Activo *</label>
                             <select id="viajeConductor" required>
                                 <option value="">Seleccione conductor...</option>
                                 ${conductores.map(c => `<option value="${c.id}">${c.nombres} ${c.apellidos} (${c.documento})</option>`).join('')}
@@ -104,10 +112,10 @@ const ViajesModule = (() => {
                             <label>Vehículo Disponible *</label>
                             <select id="viajeVehiculo" required>
                                 <option value="">Seleccione vehículo...</option>
-                                ${vehiculos.map(v => `<option value="${v.id}">${v.placa} - ${v.marca} ${v.modelo}</option>`).join('')}
+                                ${vehiculos.map(v => `<option value="${v.id}">${v.placa} - ${v.marca} (Cap: ${v.capacidad_carga || v.capacidad_kg || 0} kg)</option>`).join('')}
                             </select>
                         </div>
-                        <div class="form-group" style="grid-column: span 2;">
+                        <div class="form-group span-2">
                             <label>Ruta Activa *</label>
                             <select id="viajeRuta" required>
                                 <option value="">Seleccione ruta...</option>
@@ -122,9 +130,9 @@ const ViajesModule = (() => {
                             <label>Fecha Estimada Llegada *</label>
                             <input type="datetime-local" id="viajeLlegada" required>
                         </div>
-                        <div class="form-group" style="grid-column: span 2;">
+                        <div class="form-group span-2">
                             <label>Descripción de la Carga *</label>
-                            <input type="text" id="viajeCarga" placeholder="Ej. 12 toneladas de carga seca" required>
+                            <input type="text" id="viajeCarga" placeholder="Ej. Electrodomésticos y carga seca" required>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -142,12 +150,14 @@ const ViajesModule = (() => {
                 btn.disabled = true;
 
                 const payload = {
+                    codigo: document.getElementById('viajeCodigo').value.trim().toUpperCase(),
+                    peso_carga_kg: parseFloat(document.getElementById('viajePeso').value),
                     conductor_id: parseInt(document.getElementById('viajeConductor').value, 10),
                     vehiculo_id: parseInt(document.getElementById('viajeVehiculo').value, 10),
                     ruta_id: parseInt(document.getElementById('viajeRuta').value, 10),
                     fecha_salida: document.getElementById('viajeSalida').value.replace('T', ' ') + ':00',
                     fecha_llegada_estimada: document.getElementById('viajeLlegada').value.replace('T', ' ') + ':00',
-                    descripcion_carga: document.getElementById('viajeCarga').value.trim(),
+                    carga_descripcion: document.getElementById('viajeCarga').value.trim(),
                     estado: 'programado'
                 };
 
@@ -173,19 +183,20 @@ const ViajesModule = (() => {
 
     async function abrirSeguimiento(viajeId) {
         try {
-            const res = await ApiClient.request(`${API_CONFIG.VIAJES}/viajes/${viajeId}/seguimientos`);
-            const historial = res.data || [];
+            const res = await ApiClient.request(`${API_CONFIG.VIAJES}/viajes/${viajeId}`);
+            const viaje = res.data || {};
+            const historial = res.seguimientos || [];
 
             const html = `
-                <div style="margin-bottom:14px;">
-                    <h4 style="margin-bottom:8px;">Historial de Seguimiento</h4>
-                    <div style="max-height:180px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:10px;background:#f8fafc;">
+                <div class="seg-box-wrapper">
+                    <h4>Bitácora de Seguimiento (${viaje.codigo || '#' + viajeId})</h4>
+                    <div class="seg-history-box">
                         ${historial.length ? historial.map(s => `
-                            <div style="padding:6px 0;border-bottom:1px solid #e2e8f0;font-size:0.88rem;">
-                                <strong>[${s.estado_viaje || s.estado || 'Actualización'}]</strong> — ${s.ubicacion_actual || s.ubicacion || 'Sin ubicación'}
-                                <br><small style="color:var(--muted);">${s.observaciones || ''} (${s.fecha_registro || s.created_at || ''})</small>
+                            <div class="seg-item">
+                                <strong>[${s.estado}]</strong> — ${s.novedad || 'Sin novedad'}
+                                <br><small class="text-muted">${s.fecha || ''} ${s.hora || ''}</small>
                             </div>
-                        `).join('') : '<p style="color:var(--muted);font-size:0.88rem;">Aún no hay reportes de seguimiento.</p>'}
+                        `).join('') : '<p class="text-muted">Aún no hay reportes de seguimiento.</p>'}
                     </div>
                 </div>
 
@@ -194,45 +205,40 @@ const ViajesModule = (() => {
                         <div class="form-group">
                             <label>Nuevo Estado del Viaje *</label>
                             <select id="segEstado" required>
-                                <option value="en_curso">En Curso</option>
+                                <option value="en_transito" ${viaje.estado === 'programado' ? 'selected' : ''}>En Tránsito</option>
+                                <option value="retrasado">Retrasado</option>
                                 <option value="finalizado">Finalizado</option>
                                 <option value="cancelado">Cancelado</option>
                                 <option value="programado">Programado</option>
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>Ubicación Actual *</label>
-                            <input type="text" id="segUbicacion" placeholder="Ej. Peaje La Línea" required>
-                        </div>
-                        <div class="form-group" style="grid-column: span 2;">
-                            <label>Observaciones *</label>
-                            <input type="text" id="segObs" placeholder="Ej. Tránsito normal sin novedades" required>
+                            <label>Novedad / Ubicación Actual *</label>
+                            <input type="text" id="segNovedad" placeholder="Ej. Paso por Peaje La Línea sin novedades" required>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" onclick="cerrarModal()">Cerrar</button>
-                        <button type="submit" class="btn btn-primary" id="btnGuardarSeg">Registrar Seguimiento</button>
+                        <button type="submit" class="btn btn-primary" id="btnGuardarSeg">Actualizar Estado y Bitácora</button>
                     </div>
                 </form>
             `;
 
-            abrirModal(`Seguimiento del Viaje #${viajeId}`, html);
+            abrirModal(`Seguimiento del Viaje ${viaje.codigo || '#' + viajeId}`, html);
 
             document.getElementById('formSeguimiento').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const btn = document.getElementById('btnGuardarSeg');
                 btn.disabled = true;
 
-                const nuevoEstado = document.getElementById('segEstado').value;
                 const payload = {
-                    estado_viaje: nuevoEstado,
-                    ubicacion_actual: document.getElementById('segUbicacion').value.trim(),
-                    observaciones: document.getElementById('segObs').value.trim()
+                    estado: document.getElementById('segEstado').value,
+                    novedad: document.getElementById('segNovedad').value.trim()
                 };
 
                 try {
-                    await ApiClient.request(`${API_CONFIG.VIAJES}/viajes/${viajeId}/seguimientos`, {
-                        method: 'POST',
+                    await ApiClient.request(`${API_CONFIG.VIAJES}/viajes/${viajeId}/estado`, {
+                        method: 'PATCH',
                         body: JSON.stringify(payload)
                     });
                     cerrarModal();
