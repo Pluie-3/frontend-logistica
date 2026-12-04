@@ -80,7 +80,7 @@ const ViajesModule = (() => {
     async function abrirFormularioNuevo() {
         try {
             const [resCond, resVeh, resRut] = await Promise.all([
-                ApiClient.request(`${API_CONFIG.CONDUCTORES}/conductores?estado=activo`),
+                ApiClient.request(`${API_CONFIG.CONDUCTORES}/conductores?estado=disponible`),
                 ApiClient.request(`${API_CONFIG.VEHICULOS}/vehiculos?estado=disponible`),
                 ApiClient.request(`${API_CONFIG.RUTAS}/rutas`)
             ]);
@@ -102,7 +102,7 @@ const ViajesModule = (() => {
                             <input type="number" step="0.1" min="1" id="viajePeso" placeholder="Ej. 2500" required>
                         </div>
                         <div class="form-group">
-                            <label>Conductor Activo *</label>
+                            <label>Conductor Disponible *</label>
                             <select id="viajeConductor" required>
                                 <option value="">Seleccione conductor...</option>
                                 ${conductores.map(c => `<option value="${c.id}">${c.nombres} ${c.apellidos} (${c.documento})</option>`).join('')}

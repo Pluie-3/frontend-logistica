@@ -27,7 +27,7 @@ const mostrarAlertaGlobal = (mensaje, tipo = 'success') => {
 const cargarKPIs = async () => {
     try {
         const [resCond, resVeh, resRut, resViaj] = await Promise.all([
-            ApiClient.request(`${API_CONFIG.CONDUCTORES}/conductores?estado=activo`),
+            ApiClient.request(`${API_CONFIG.CONDUCTORES}/conductores?estado=disponible`),
             ApiClient.request(`${API_CONFIG.VEHICULOS}/vehiculos?estado=disponible`),
             ApiClient.request(`${API_CONFIG.RUTAS}/rutas`),
             ApiClient.request(`${API_CONFIG.VIAJES}/viajes`)

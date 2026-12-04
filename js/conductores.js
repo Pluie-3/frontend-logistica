@@ -20,13 +20,19 @@ const ConductoresModule = (() => {
                 filtrados = filtrados.filter(c =>
                     `${c.nombres} ${c.apellidos}`.toLowerCase().includes(term) ||
                     String(c.documento).includes(term) ||
-                    (c.licencia || '').toLowerCase().includes(term)
+                    (c.numero_licencia || '').toLowerCase().includes(term)
                 );
             }
             renderTabla(filtrados);
         } catch (error) {
-            tbody.innerHTML = `<tr><td colspan="7" style="color:var(--danger);">${error.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="text-danger">${error.message}</td></tr>`;
         }
+    }
+
+    function badgeEstado(estado) {
+        if (estado === 'disponible' || estado === 'activo') return 'badge-success';
+        if (estado === 'en_ruta') return 'badge-warning';
+        return 'badge-danger';
     }
 
     function renderTabla(registros) {
@@ -34,29 +40,29 @@ const ConductoresModule = (() => {
         const esAdmin = ApiClient.isAdmin();
 
         if (!registros.length) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No se encontraron conductores.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No se encontraron conductores.</td></tr>';
             return;
         }
 
         tbody.innerHTML = registros.map(c => {
-            const esActivo = c.estado === 'activo';
-            const nuevoEstado = esActivo ? 'inactivo' : 'activo';
             const botonesAdmin = esAdmin ? `
                 <button class="btn btn-info btn-sm" onclick="ConductoresModule.abrirFormulario(${c.id})">Editar</button>
-                <button class="btn ${esActivo ? 'btn-warning' : 'btn-primary'} btn-sm"
-                        onclick="ConductoresModule.cambiarEstado(${c.id}, '${nuevoEstado}')">
-                    ${esActivo ? 'Inactivar' : 'Activar'}
-                </button>
-            ` : '<span style="color:var(--muted);font-size:0.82rem;">Solo lectura</span>';
+                <select class="btn btn-secondary btn-sm" onchange="ConductoresModule.cambiarEstado(${c.id}, this.value)">
+                    <option value="">Estado...</option>
+                    <option value="disponible">Disponible</option>
+                    <option value="en_ruta">En Ruta</option>
+                    <option value="inactivo">Inactivo</option>
+                </select>
+            ` : '<span class="text-muted">Solo lectura</span>';
 
             return `
                 <tr>
                     <td>${c.id}</td>
                     <td><strong>${c.nombres} ${c.apellidos}</strong></td>
                     <td>${c.documento}</td>
-                    <td>${c.telefono || '-'}<br><small style="color:var(--muted);">${c.correo || ''}</small></td>
-                    <td>${c.licencia || '-'} <small>(Cat. ${c.categoria_licencia || 'N/A'})</small></td>
-                    <td><span class="badge ${esActivo ? 'badge-success' : 'badge-danger'}">${c.estado}</span></td>
+                    <td>${c.telefono || '-'}<br><small class="text-muted">${c.correo || ''}</small></td>
+                    <td>${c.numero_licencia || '-'} <small>(Cat. ${c.categoria_licencia || 'N/A'})</small><br><small class="text-muted">Vence: ${c.fecha_vencimiento_licencia || '-'}</small></td>
+                    <td><span class="badge ${badgeEstado(c.estado)}">${c.estado}</span></td>
                     <td class="actions-cell">${botonesAdmin}</td>
                 </tr>
             `;
@@ -89,8 +95,8 @@ const ConductoresModule = (() => {
                         <input type="email" id="condCorreo" value="${c ? (c.correo || '') : ''}" required>
                     </div>
                     <div class="form-group">
-                        <label>Licencia *</label>
-                        <input type="text" id="condLicencia" value="${c ? (c.licencia || '') : ''}" required>
+                        <label>Número de Licencia *</label>
+                        <input type="text" id="condLicencia" value="${c ? (c.numero_licencia || '') : ''}" required>
                     </div>
                     <div class="form-group">
                         <label>Categoría *</label>
@@ -101,9 +107,14 @@ const ConductoresModule = (() => {
                         </select>
                     </div>
                     <div class="form-group">
+                        <label>Vencimiento Licencia *</label>
+                        <input type="date" id="condVencimiento" value="${c ? (c.fecha_vencimiento_licencia || '') : ''}" required>
+                    </div>
+                    <div class="form-group">
                         <label>Estado</label>
                         <select id="condEstado">
-                            <option value="activo" ${!c || c.estado === 'activo' ? 'selected' : ''}>Activo</option>
+                            <option value="disponible" ${!c || c.estado === 'disponible' ? 'selected' : ''}>Disponible</option>
+                            <option value="en_ruta" ${c && c.estado === 'en_ruta' ? 'selected' : ''}>En Ruta</option>
                             <option value="inactivo" ${c && c.estado === 'inactivo' ? 'selected' : ''}>Inactivo</option>
                         </select>
                     </div>
@@ -128,8 +139,9 @@ const ConductoresModule = (() => {
                 documento: document.getElementById('condDocumento').value.trim(),
                 telefono: document.getElementById('condTelefono').value.trim(),
                 correo: document.getElementById('condCorreo').value.trim(),
-                licencia: document.getElementById('condLicencia').value.trim(),
+                numero_licencia: document.getElementById('condLicencia').value.trim(),
                 categoria_licencia: document.getElementById('condCategoria').value,
+                fecha_vencimiento_licencia: document.getElementById('condVencimiento').value,
                 estado: document.getElementById('condEstado').value
             };
 
@@ -151,7 +163,7 @@ const ConductoresModule = (() => {
     }
 
     async function cambiarEstado(id, nuevoEstado) {
-        if (!confirm(`¿Cambiar estado del conductor #${id} a "${nuevoEstado}"?`)) return;
+        if (!nuevoEstado) return;
         try {
             await ApiClient.request(`${API_CONFIG.CONDUCTORES}/conductores/${id}/estado`, {
                 method: 'PATCH',

@@ -103,6 +103,14 @@ const VehiculosModule = (() => {
                         <input type="number" id="vehCapacidad" value="${v ? (v.capacidad_kg || '') : ''}" min="100" required>
                     </div>
                     <div class="form-group">
+                        <label>Vencimiento SOAT *</label>
+                        <input type="date" id="vehSoat" value="${v ? (v.fecha_vencimiento_soat || '') : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Vencimiento Tecnomecánica *</label>
+                        <input type="date" id="vehTecno" value="${v ? (v.fecha_vencimiento_tecnomecanica || '') : ''}" required>
+                    </div>
+                    <div class="form-group">
                         <label>Estado</label>
                         <select id="vehEstado">
                             <option value="disponible" ${!v || v.estado === 'disponible' ? 'selected' : ''}>Disponible</option>
@@ -132,6 +140,8 @@ const VehiculosModule = (() => {
                 anio: parseInt(document.getElementById('vehAnio').value, 10),
                 tipo: document.getElementById('vehTipo').value,
                 capacidad_kg: parseFloat(document.getElementById('vehCapacidad').value),
+                fecha_vencimiento_soat: document.getElementById('vehSoat').value,
+                fecha_vencimiento_tecnomecanica: document.getElementById('vehTecno').value,
                 estado: document.getElementById('vehEstado').value
             };
 
